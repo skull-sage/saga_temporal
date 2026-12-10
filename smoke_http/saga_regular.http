@@ -1,0 +1,43 @@
+### 1. Check initial state across all domains (orders, compliance, inventory, payment, shipment)
+# Seeded IDs:
+#   Inventory items: ITEM-LAPTOP-001 (qty 10), ITEM-PHONE-002 (qty 25)
+#   Payment accounts: CUST-1001 (balance 5000.00), CUST-1002 (balance 2000.00)
+#   Seed order/shipment: ORD-SEED-000
+GET http://localhost:8080/orders/state
+
+### 2. Regular Happy Case: Reserve Inventory -> Charge Payment -> Schedule Shipping
+POST http://localhost:8080/place-order/regular
+Content-Type: application/json
+
+{
+  "orderId": "ORD-HAPPY-001",
+  "itemId": "ITEM-LAPTOP-001",
+  "customerId": "CUST-1001",
+  "quantity": 2,
+  "amount": 1500.00,
+  "shippingAddress": "Dhaka, Bangladesh",
+  "simulateShipmentFailure": false
+}
+
+### 3. Check Regular Happy Case workflow status
+GET http://localhost:8080/orders/workflows/order-saga-ORD-HAPPY-001
+
+### 4. Regular Failure Case: Shipment fails -> Refund Payment -> Release Inventory
+POST http://localhost:8080/place-order/regular
+Content-Type: application/json
+
+{
+  "orderId": "ORD-FAIL-001",
+  "itemId": "ITEM-PHONE-002",
+  "customerId": "CUST-1002",
+  "quantity": 3,
+  "amount": 900.00,
+  "shippingAddress": "INVALID-ADDRESS",
+  "simulateShipmentFailure": true
+}
+
+### 5. Check Regular Failure Case workflow status
+GET http://localhost:8080/orders/workflows/order-saga-ORD-FAIL-001
+
+### 6. Check final state across all domains
+GET http://localhost:8080/orders/state

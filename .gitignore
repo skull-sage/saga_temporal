@@ -1,0 +1,17 @@
+# Gradle / IDE build outputs
+.gradle/
+*/.gradle/
+*/build/
+*/bin/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Runtime logs & PIDs
+logs/
+.pids/
+*.log
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store

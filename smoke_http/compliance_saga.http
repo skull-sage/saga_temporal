@@ -1,0 +1,73 @@
+### 1. Check initial state across all domains (orders, compliance, inventory, payment, shipment)
+# Seeded IDs:
+#   Inventory items: ITEM-LAPTOP-001 (qty 10), ITEM-PHONE-002 (qty 25)
+#   Payment accounts: CUST-1001 (balance 5000.00), CUST-1002 (balance 2000.00)
+#   Seed order/shipment: ORD-SEED-000
+GET http://localhost:8080/orders/state
+
+### 2. Compliance Approve Case: Start order -> creates ticket in compliance service (:8084) & pauses
+POST http://localhost:8080/place-order/compliance
+Content-Type: application/json
+
+{
+  "orderId": "ORD-COMP-APP-001",
+  "itemId": "ITEM-LAPTOP-001",
+  "customerId": "CUST-1001",
+  "quantity": 1,
+  "amount": 1000.00,
+  "shippingAddress": "Chattogram, Bangladesh",
+  "simulateShipmentFailure": false,
+  "originCountry": "BD",
+  "documentRefs": "KYC-1001,INVOICE-7788"
+}
+
+### 3. Check paused Compliance stage & pending reviews in compliance service
+GET http://localhost:8080/orders/workflows/compliance-order-saga-ORD-COMP-APP-001/compliance-stage
+
+###
+GET http://localhost:8084/compliance/state
+
+### 4. Compliance Officer Approves on compliance service (:8084) -> RabbitMQ event -> Temporal Signal
+POST http://localhost:8084/compliance/reviews/ORD-COMP-APP-001/decision
+Content-Type: application/json
+
+{
+  "approved": true,
+  "reviewerId": "OFFICER-01",
+  "notes": "KYC and source of funds verified"
+}
+
+### 5. Check Approved Compliance workflow status
+GET http://localhost:8080/orders/workflows/compliance-order-saga-ORD-COMP-APP-001
+
+### 6. Compliance Reject Case: Start order -> pauses at WAITING_FOR_REVIEW
+POST http://localhost:8080/place-order/compliance
+Content-Type: application/json
+
+{
+  "orderId": "ORD-COMP-REJ-001",
+  "itemId": "ITEM-PHONE-002",
+  "customerId": "CUST-1002",
+  "quantity": 2,
+  "amount": 800.00,
+  "shippingAddress": "Sylhet, Bangladesh",
+  "simulateShipmentFailure": false,
+  "originCountry": "HIGH-RISK-JURISDICTION",
+  "documentRefs": "DOC-MISSING"
+}
+
+### 7. Compliance Officer Rejects on compliance service (:8084) -> RabbitMQ event -> Compensation
+POST http://localhost:8084/compliance/reviews/ORD-COMP-REJ-001/decision
+Content-Type: application/json
+
+{
+  "approved": false,
+  "reviewerId": "OFFICER-02",
+  "notes": "AML check failed: missing origin papers"
+}
+
+### 8. Check Rejected Compliance workflow status
+GET http://localhost:8080/orders/workflows/compliance-order-saga-ORD-COMP-REJ-001
+
+### 9. Check final state across all domains
+GET http://localhost:8080/orders/state

@@ -1,0 +1,46 @@
+name: temporal_saga
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: saga-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - saga_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  temporal:
+    image: temporalio/temporal:latest
+    container_name: saga-temporal
+    command: [ "server", "start-dev", "--ip", "0.0.0.0", "--ui-ip", "0.0.0.0" ]
+    ports:
+      - "7233:7233"
+      - "8233:8233"
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: saga-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+networks:
+  default:
+    name: order-orchestration
+
+volumes:
+  saga_pgdata:

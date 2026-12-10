@@ -1,0 +1,46 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: order-orchestrator
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/order-orchestrator}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    defer-datasource-initialization: true
+    open-in-view: false
+  sql:
+    init:
+      mode: always
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:guest}
+    password: ${SPRING_RABBITMQ_PASSWORD:guest}
+  temporal:
+    namespace: default
+    connection:
+      target: ${TEMPORAL_TARGET:127.0.0.1:7233}
+    workers:
+      - task-queue: order-saga-queue
+    workers-auto-discovery:
+      packages:
+        - com.saga.orchestrator
+
+services:
+  inventory:
+    url: ${INVENTORY_URL:http://localhost:8081}
+  payment:
+    url: ${PAYMENT_URL:http://localhost:8082}
+  shipment:
+    url: ${SHIPMENT_URL:http://localhost:8083}
+  compliance:
+    url: ${COMPLIANCE_URL:http://localhost:8084}
+
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level [wf=%X{workflowId} act=%X{activityId} try=%X{attempt}] %logger{36} - %msg%n"
